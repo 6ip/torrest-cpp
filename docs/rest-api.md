@@ -1,6 +1,6 @@
 # Rest API
 
-## Version: 0.0.9
+## Version: 0.0.9.1
 
 C++ implementation of Torrest: a torrent streaming engine with a REST api
 

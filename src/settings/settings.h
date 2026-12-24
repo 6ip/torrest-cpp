@@ -45,6 +45,7 @@ namespace torrest { namespace settings {
     };
 
     struct Settings {
+        std::string api_address = "127.0.0.1";
         int listen_port = 6889;
         std::string listen_interfaces;
         std::string outgoing_interfaces;
@@ -78,6 +79,7 @@ namespace torrest { namespace settings {
         EncryptionPolicy encryption_policy = ep_enabled;
         std::shared_ptr<ProxySettings> proxy = nullptr;
         std::int64_t buffer_size = 20 * 1024 * 1024;
+        std::int64_t end_buffer_size = 4 * 1024 * 1024;
         int piece_wait_timeout = 60;
 #if !TORREST_LEGACY_READ_PIECE
         int piece_expiration = 5;

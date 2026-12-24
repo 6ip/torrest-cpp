@@ -43,6 +43,7 @@ set(torrest_sources
         src/api/mime/multipart.cpp
         src/api/body/empty_body.cpp
         src/api/body/reader_body.cpp
+        src/api/browser_guard.cpp
         src/api/error_handler.cpp
         src/api/logger.cpp
         src/api/logger_interceptor.cpp

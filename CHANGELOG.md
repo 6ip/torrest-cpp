@@ -7,8 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Added `api_address` setting to choose the address the API listens on.
+- Added `end_buffer_size` setting to choose how much of the end of a file is buffered.
+
 ### Changed
 
+- Listen on `127.0.0.1` by default. Set `api_address` to `0.0.0.0` to accept other devices.
+- Refuse requests that come from other websites, and stop sending CORS headers.
+- Buffer the last 4 MB of a file before playing instead of 10 MB.
 - Allow playing paused torrents if file is completed.
 
 ### Fixed

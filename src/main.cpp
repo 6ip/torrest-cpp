@@ -82,7 +82,8 @@ void start(const Options &options) {
     oatpp::base::Environment::init(apiLogger);
 
     {
-        torrest::api::AppComponent component(options.port);
+        auto address = torrest::Torrest::get_instance()->get_api_address();
+        torrest::api::AppComponent component(address, options.port);
         OATPP_COMPONENT(std::shared_ptr<oatpp::web::server::HttpRouter>, router);
 #if TORREST_ENABLE_SWAGGER
         oatpp::web::server::api::Endpoints docEndpoints{};
@@ -111,7 +112,7 @@ void start(const Options &options) {
         OATPP_COMPONENT(std::shared_ptr<oatpp::network::ServerConnectionProvider>, connectionProvider);
         oatpp::network::Server server(connectionProvider, connectionHandler);
 
-        logger->info("operation=start, message='Starting HTTP server', port={}", options.port);
+        logger->info("operation=start, message='Starting HTTP server', address={}, port={}", address, options.port);
         server.run(static_cast<std::function<bool()>>([] {
             return torrest::Torrest::get_instance()->is_running();
         }));

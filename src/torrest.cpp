@@ -67,10 +67,22 @@ namespace torrest {
         return mSettings.dump();
     }
 
+    std::string Torrest::get_api_address() const {
+        mLogger->trace("operation=get_api_address");
+        std::lock_guard<std::mutex> lock(mSettingsMutex);
+        return mSettings.api_address;
+    }
+
     std::int64_t Torrest::get_buffer_size() const {
         mLogger->trace("operation=get_buffer_size");
         std::lock_guard<std::mutex> lock(mSettingsMutex);
         return mSettings.buffer_size;
+    }
+
+    std::int64_t Torrest::get_end_buffer_size() const {
+        mLogger->trace("operation=get_end_buffer_size");
+        std::lock_guard<std::mutex> lock(mSettingsMutex);
+        return mSettings.end_buffer_size;
     }
 
     void Torrest::update_settings(const std::string &pSettings, bool pReset) {

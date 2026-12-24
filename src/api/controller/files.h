@@ -41,7 +41,8 @@ public:
         auto f = GET_FILE(infoHash, file);
         f->set_priority(libtorrent::default_priority);
         if (buffer) {
-            f->buffer(std::max(f->get_size() / 200, Torrest::get_instance()->get_buffer_size()), 10 * 1024 * 1024);
+            auto instance = Torrest::get_instance();
+            f->buffer(std::max(f->get_size() / 200, instance->get_buffer_size()), instance->get_end_buffer_size());
         }
         return createDtoResponse(Status::CODE_200, MessageResponse::create("File downloading"));
     }

@@ -31,7 +31,11 @@ namespace torrest {
 
         std::string dump_settings() const;
 
+        std::string get_api_address() const;
+
         std::int64_t get_buffer_size() const;
+
+        std::int64_t get_end_buffer_size() const;
 
         void update_settings(const std::string &pSettings, bool pReset);
 

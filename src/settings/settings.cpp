@@ -54,6 +54,7 @@ namespace torrest { namespace settings {
 
     NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE_WITH_DEFAULT(
             Settings,
+            api_address,
             listen_port,
             listen_interfaces,
             outgoing_interfaces,
@@ -87,6 +88,7 @@ namespace torrest { namespace settings {
             encryption_policy,
             proxy,
             buffer_size,
+            end_buffer_size,
             piece_wait_timeout,
 #if !TORREST_LEGACY_READ_PIECE
             piece_expiration,
@@ -119,6 +121,7 @@ namespace torrest { namespace settings {
     }
 
     void Settings::validate() const {
+        VALIDATE(api_address, NOT_EMPTY());
         VALIDATE(listen_port, GTE(0), LTE(65535));
         VALIDATE(download_path, NOT_EMPTY());
         VALIDATE(torrents_path, NOT_EMPTY());
@@ -132,6 +135,7 @@ namespace torrest { namespace settings {
         VALIDATE(write_mode, GTE(0), LT(wm_num_values));
 #endif
         VALIDATE(encryption_policy, GTE(0), LT(ep_num_values));
+        VALIDATE(end_buffer_size, GTE(0));
         VALIDATE(piece_wait_timeout, GTE(0));
 #if !TORREST_LEGACY_READ_PIECE
         VALIDATE(piece_expiration, GT(0));

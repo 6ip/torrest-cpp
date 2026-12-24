@@ -4,8 +4,8 @@
 #include "oatpp/core/macro/component.hpp"
 #include "oatpp/parser/json/mapping/ObjectMapper.hpp"
 #include "oatpp/web/server/HttpConnectionHandler.hpp"
-#include "oatpp/web/server/interceptor/AllowCorsGlobal.hpp"
 
+#include "browser_guard.h"
 #include "connection_provider.h"
 
 #if TORREST_ENABLE_SWAGGER
@@ -26,9 +26,10 @@ namespace torrest { namespace api {
      */
     class AppComponent {
     public:
-        explicit AppComponent(const uint16_t pPort) : mPort(pPort) {}
+        AppComponent(std::string pAddress, const uint16_t pPort) : mAddress(std::move(pAddress)), mPort(pPort) {}
 
     private:
+        std::string mAddress;
         uint16_t mPort;
 
         // Create ObjectMapper component to serialize/deserialize DTOs in Controller's API
@@ -38,7 +39,7 @@ namespace torrest { namespace api {
         // Create ConnectionProvider component which listens on the port
         OATPP_CREATE_COMPONENT(std::shared_ptr<oatpp::network::ServerConnectionProvider>, serverConnectionProvider)
         (ConnectionProvider::createShared(
-                {"0.0.0.0", mPort, oatpp::network::Address::IP_4},
+                {mAddress, mPort, oatpp::network::Address::IP_4},
 #if TORREST_EXTENDED_CONNECTIONS
                 true
 #else
@@ -51,7 +52,7 @@ namespace torrest { namespace api {
         (oatpp::web::server::HttpRouter::createShared());
 
         // Create ConnectionHandler component which uses Router component to route requests
-        OATPP_CREATE_COMPONENT(std::shared_ptr<oatpp::network::ConnectionHandler>, serverConnectionHandler)([] {
+        OATPP_CREATE_COMPONENT(std::shared_ptr<oatpp::network::ConnectionHandler>, serverConnectionHandler)([this] {
             // get Router component
             OATPP_COMPONENT(std::shared_ptr<oatpp::web::server::HttpRouter>, router);
             auto httpConnectionHandler = oatpp::web::server::HttpConnectionHandler::createShared(router);
@@ -59,11 +60,8 @@ namespace torrest { namespace api {
             OATPP_COMPONENT(std::shared_ptr<oatpp::data::mapping::ObjectMapper>, objectMapper);
             httpConnectionHandler->setErrorHandler(std::make_shared<ErrorHandler>(objectMapper));
 
-            httpConnectionHandler->addRequestInterceptor(
-                    std::make_shared<oatpp::web::server::interceptor::AllowOptionsGlobal>());
-            httpConnectionHandler->addResponseInterceptor(
-                    std::make_shared<oatpp::web::server::interceptor::AllowCorsGlobal>());
             httpConnectionHandler->addRequestInterceptor(std::make_shared<LoggerRequestInterceptor>());
+            httpConnectionHandler->addRequestInterceptor(std::make_shared<BrowserGuard>(mAddress));
             httpConnectionHandler->addResponseInterceptor(std::make_shared<LoggerResponseInterceptor>());
 
             return httpConnectionHandler;
