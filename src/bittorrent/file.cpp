@@ -137,6 +137,11 @@ namespace torrest { namespace bittorrent {
         return buffering;
     }
 
+    std::vector<libtorrent::piece_index_t> File::get_buffering_pieces() const {
+        std::lock_guard<std::mutex> lock(mMutex);
+        return mBuffering.load() ? mBufferPieces : std::vector<libtorrent::piece_index_t>();
+    }
+
     std::pair<libtorrent::piece_index_t, libtorrent::piece_index_t>
     File::get_pieces_indexes(std::int64_t pOffset, std::int64_t pLength) const {
         mLogger->trace("operation=get_pieces_indexes, index={}, offset={}, length={}",
@@ -168,6 +173,9 @@ namespace torrest { namespace bittorrent {
         auto start_buffer_size = std::max<std::int64_t>(pStartBufferSize, 0);
         auto end_buffer_size = std::max<std::int64_t>(pEndBufferSize, 0);
 
+        auto torrent = mTorrent.lock();
+        CHECK_TORRENT(torrent);
+        std::lock_guard<std::mutex> urgentLock(torrent->mUrgentMutex);
         std::lock_guard<std::mutex> lock(mMutex);
 
         mBufferSize = 0;

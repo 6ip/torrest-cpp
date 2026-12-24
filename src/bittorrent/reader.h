@@ -35,6 +35,8 @@ namespace torrest { namespace bittorrent {
 
         void set_pieces_priorities(std::int32_t pPiece, std::int32_t pPieceEndOffset) const;
 
+        void jump_to_piece(std::int32_t pPiece) const;
+
         mutable std::mutex mMutex;
         std::shared_ptr<Torrent> mTorrent;
         std::int64_t mOffset;

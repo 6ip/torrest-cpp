@@ -73,6 +73,8 @@ namespace torrest { namespace bittorrent {
 
         bool verify_buffering_state();
 
+        std::vector<libtorrent::piece_index_t> get_buffering_pieces() const;
+
         State get_state(std::int64_t pCompleted) const;
 
         double get_progress(std::int64_t pCompleted) const;

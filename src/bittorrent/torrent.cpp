@@ -11,6 +11,9 @@
 
 namespace torrest { namespace bittorrent {
 
+    // How long a waiting reader can be kept behind newer positions.
+    constexpr std::chrono::milliseconds MAX_HELD_BACK{15000};
+
     Torrent::Torrent(std::shared_ptr<ServiceSettings> pSettings,
                      libtorrent::torrent_handle pHandle,
                      std::string pInfoHash,
@@ -114,6 +117,59 @@ namespace torrest { namespace bittorrent {
 
 #endif //TORREST_LEGACY_READ_PIECE
 
+    void Torrent::hold_pieces(std::int32_t pFirst, std::int32_t pLast) {
+        std::lock_guard<std::mutex> lock(mUrgentMutex);
+        for (auto p = pFirst; p <= pLast; p++) {
+            mHeldPieces.emplace(libtorrent::piece_index_t(p), std::chrono::steady_clock::now());
+        }
+    }
+
+    void Torrent::release_pieces(std::int32_t pFirst, std::int32_t pLast) {
+        std::lock_guard<std::mutex> lock(mUrgentMutex);
+        for (auto p = pFirst; p <= pLast; p++) {
+            mHeldPieces.erase(mHeldPieces.find(libtorrent::piece_index_t(p)));
+        }
+    }
+
+    // libtorrent only drops the requests of an old position once no piece has a deadline.
+    void Torrent::jump_to_pieces(const std::vector<libtorrent::piece_index_t> &pPieces) {
+        mLogger->debug("operation=jump_to_pieces, first={}, count={}, infoHash={}",
+                       to_string(pPieces.front()), pPieces.size(), mInfoHash);
+        std::lock_guard<std::mutex> lock(mUrgentMutex);
+
+        std::map<libtorrent::piece_index_t, int> deadlines;
+        int deadline = 0;
+        for (const auto &piece : pPieces) {
+            deadlines.emplace(piece, deadline);
+            deadline += 10;
+        }
+
+        // Clearing also lowers priorities, so whatever is still needed has to be put back.
+        auto keep = [this, &deadlines](libtorrent::piece_index_t pPiece, int pDeadline) {
+            if (mHandle.piece_priority(pPiece) != libtorrent::dont_download) {
+                auto &current = deadlines.emplace(pPiece, pDeadline).first->second;
+                current = std::min(current, pDeadline);
+            }
+        };
+
+        // Behind the new position, unless it has been waiting for longer than that.
+        const auto now = std::chrono::steady_clock::now();
+        for (const auto &held : mHeldPieces) {
+            auto waited = std::chrono::duration_cast<std::chrono::milliseconds>(now - held.second);
+            keep(held.first, static_cast<int>((MAX_HELD_BACK - waited).count()));
+        }
+        for (const auto &file : get_files()) {
+            for (const auto &piece : file->get_buffering_pieces()) {
+                keep(piece, deadline);
+            }
+        }
+
+        mHandle.clear_piece_deadlines();
+        for (const auto &piece : deadlines) {
+            mHandle.set_piece_deadline(piece.first, piece.second);
+        }
+    }
+
     void Torrent::wait_for_piece(libtorrent::piece_index_t pPiece,
                                  const boost::optional<std::chrono::time_point<std::chrono::steady_clock>> &pUntil) const {
         mLogger->trace("operation=wait_for_piece, piece={}, infoHash={}", to_string(pPiece), mInfoHash);
@@ -130,7 +186,7 @@ namespace torrest { namespace bittorrent {
                               to_string(pPiece), mInfoHash);
                 throw PieceException("Timeout reached");
             }
-            std::this_thread::sleep_for(std::chrono::milliseconds(500));
+            std::this_thread::sleep_for(std::chrono::milliseconds(50));
         }
     }
 

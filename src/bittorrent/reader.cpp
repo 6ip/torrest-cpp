@@ -69,6 +69,11 @@ namespace torrest { namespace bittorrent {
 
         auto startPiece = piece_from_offset(mPos);
         auto endPiece = piece_from_offset(mPos + size - 1);
+        auto torrent = mTorrent;
+        torrent->hold_pieces(startPiece, endPiece);
+        std::shared_ptr<void> hold(nullptr, [torrent, startPiece, endPiece](void *) {
+            torrent->release_pieces(startPiece, endPiece);
+        });
         set_pieces_priorities(startPiece, endPiece - startPiece);
         auto pieceWaitUntil = mPieceWaitTimeout > std::chrono::seconds::zero()
                               ? boost::optional<std::chrono::time_point<std::chrono::steady_clock>>(
@@ -169,8 +174,21 @@ namespace torrest { namespace bittorrent {
         }
 
         mPos = off;
-        set_pieces_priorities(piece_from_offset(off), 0);
+        jump_to_piece(piece_from_offset(off));
         return off;
+    }
+
+    void Reader::jump_to_piece(std::int32_t pPiece) const {
+        std::vector<libtorrent::piece_index_t> missing;
+        for (auto p = pPiece; p <= pPiece + mPPieces && p <= mLastPiece; p++) {
+            if (!mTorrent->mHandle.have_piece(libtorrent::piece_index_t(p))) {
+                missing.emplace_back(p);
+            }
+        }
+
+        if (!missing.empty()) {
+            mTorrent->jump_to_pieces(missing);
+        }
     }
 
 }}

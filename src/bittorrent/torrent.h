@@ -4,7 +4,9 @@
 #include <atomic>
 #include <condition_variable>
 #include <memory>
+#include <map>
 #include <mutex>
+#include <vector>
 
 #include "boost/optional.hpp"
 #include "boost/shared_array.hpp"
@@ -116,6 +118,12 @@ namespace torrest { namespace bittorrent {
 
 #endif //TORREST_LEGACY_READ_PIECE
 
+        void hold_pieces(std::int32_t pFirst, std::int32_t pLast);
+
+        void release_pieces(std::int32_t pFirst, std::int32_t pLast);
+
+        void jump_to_pieces(const std::vector<libtorrent::piece_index_t> &pPieces);
+
         void wait_for_piece(libtorrent::piece_index_t pPiece,
                             const boost::optional<std::chrono::time_point<std::chrono::steady_clock>> &pUntil) const;
 
@@ -134,6 +142,8 @@ namespace torrest { namespace bittorrent {
         mutable std::mutex mMutex;
         mutable std::mutex mFilesMutex;
         mutable std::mutex mPiecesMutex;
+        std::mutex mUrgentMutex;
+        std::multimap<libtorrent::piece_index_t, std::chrono::steady_clock::time_point> mHeldPieces;
         mutable std::condition_variable mPiecesCv;
         std::atomic<bool> mPaused{};
         std::atomic<bool> mHasMetadata;

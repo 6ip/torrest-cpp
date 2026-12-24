@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- Start on the new position straight away after a seek, instead of finishing the old one first.
+- Notice a downloaded piece within 50 ms instead of 500 ms.
+
+## [v0.0.9.1] - 24/12/2026
+
 ### Added
 
 - Added `api_address` setting to choose the address the API listens on.
